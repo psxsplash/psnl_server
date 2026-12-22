@@ -151,6 +151,12 @@ class PSNLServer:
             elapsed = now - last_tick
             last_tick = now
             if elapsed > self.max_tick_seconds:
+                # The server itself was stopped (a suspended process, a disk that
+                # blocked a log write) and read nothing meanwhile. What the peers
+                # sent is still in the sockets: the gap counts as one long
+                # tick of silence, as it does for the game's clocks.
+                for session in self.sessions:
+                    session.last_rx_at = min(now, session.last_rx_at + elapsed - self.max_tick_seconds)
                 elapsed = self.max_tick_seconds
 
             # Game timers (countdowns, sabotage) run on the snapshot tick rather
